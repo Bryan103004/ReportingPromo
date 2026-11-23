@@ -276,6 +276,9 @@ class LocController extends Controller
         $request->validate([
             'supplier_code' => 'string|required',
             'supplier_name' => 'string|required',
+            'bill_to_code' => 'nullable|string',
+            'bill_to_name' => 'nullable|string',
+            'bp' => 'nullable|string',
             'periode_awal' => 'date|required',
             'periode_akhir' => 'date|required|after_or_equal:periode_awal',
             'no_raf' => 'string|required',
@@ -301,7 +304,11 @@ class LocController extends Controller
             'nominal.required' => 'Nominal wajib diisi.',
         ]);
 
-        $loc = Loc::create($request->except(['toko_id', 'document_file']));
+        $data = $request->except(['toko_id', 'document_file']);
+        if ($request->filled('bp') && empty($data['bill_to_code'])) {
+            $data['bill_to_code'] = $request->input('bp');
+        }
+        $loc = Loc::create($data);
         $this->storeDocuments($loc, $request);
         $tokoIds = is_array($request->input('toko_id')) ? $request->input('toko_id') : [$request->input('toko_id')];
         if (! auth()->user()->hasGlobalCompanyAccess()) {
@@ -349,6 +356,9 @@ class LocController extends Controller
         $request->validate([
             'supplier_code' => 'string|required',
             'supplier_name' => 'string|required',
+            'bill_to_code' => 'nullable|string',
+            'bill_to_name' => 'nullable|string',
+            'bp' => 'nullable|string',
             'periode_awal' => 'date|required',
             'periode_akhir' => 'date|required|after_or_equal:periode_awal',
             'no_raf' => 'string|required',
@@ -366,7 +376,11 @@ class LocController extends Controller
         $year = Carbon::parse($loc->periode_bulan)->year;
         $month = Carbon::parse($loc->periode_bulan)->month;
 
-        $loc->update($request->except(['toko_id', 'document_file']));
+        $data = $request->except(['toko_id', 'document_file']);
+        if ($request->filled('bp') && empty($data['bill_to_code'])) {
+            $data['bill_to_code'] = $request->input('bp');
+        }
+        $loc->update($data);
         $this->storeDocuments($loc, $request);
         $tokoIds = is_array($request->input('toko_id')) ? $request->input('toko_id') : [$request->input('toko_id')];
         if (! auth()->user()->hasGlobalCompanyAccess()) {

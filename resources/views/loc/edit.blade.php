@@ -23,7 +23,7 @@
                 </div>
             @endif
 
-        <form action="{{route('loc.update', ['loc' => $loc->id, 'page' => request('page')])}}" method="POST" class="p-6" enctype="multipart/form-data">
+        <form id="locEditForm" action="{{route('loc.update', ['loc' => $loc->id, 'page' => request('page')])}}" method="POST" class="p-6" enctype="multipart/form-data">
             @csrf
             @method('PUT')
             
@@ -65,6 +65,21 @@
                 <div>
                     <label for="supplier_name" class="block text-sm font-semibold text-gray-700 mb-1.5">Nama Supplier <span class="text-red-500">*</span></label>
                     <input type="text" name="supplier_name" id="supplier_name" value="{{ old('supplier_name', $loc->supplier_name) }}" class="w-full rounded-md border border-gray-300 px-4 py-2.5 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-colors" placeholder="Otomatis Terisi Saat Anda Memilih Kode Supplier" readonly required>
+                </div>    
+                
+                {{-- Business Partner ID (Biltu) --}}
+                <div>
+                    <label for="choices-bp" class="block text-sm font-semibold text-gray-700 mb-1.5">
+                        Business Partner ID (Biltu) <span class="text-red-500">*</span>
+                    </label>
+                    <div class="relative">
+                        <select name="bill_to_code" id="choices-bp" data-old-value="{{ old('bill_to_code', $loc->bill_to_code) }}"
+                            class="w-full rounded-md border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 shadow-sm transition-all focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" required>
+                            <option value="" disabled selected class="text-gray-400">Pilih Supplier terlebih dahulu...</option>
+                        </select>
+                        <input type="hidden" name="bill_to_name" id="bill_to_name" value="{{ old('bill_to_name', $loc->bill_to_name) }}">
+                    </div>
+                    <p id="bp_status_text" class="text-xs text-gray-500 mt-1"></p>
                 </div>    
                 
                 {{-- Category --}}
@@ -265,6 +280,147 @@
     }
 
     let supplierList = @json($supplierRafaksi);
+    window.allTokos = @json($tokos ?? []);
+    window.tokoMetaMap = new Map();
+    if (Array.isArray(window.allTokos)) {
+        window.allTokos.forEach(t => window.tokoMetaMap.set(String(t.id), t));
+    }
+
+    function getSelectedTokoPtStatus() {
+        let checkedIds = Array.from(document.querySelectorAll('#toko_container input[type=checkbox]:checked')).map(cb => cb.value);
+        if (checkedIds.length === 0) {
+            checkedIds = (window.selectedTokos || []).map(String);
+        }
+        if (checkedIds.length === 0) {
+            return 'none';
+        }
+
+        let hasMba = false;
+        let hasNonMba = false;
+        checkedIds.forEach(id => {
+            const meta = (window.tokoMetaMap && window.tokoMetaMap.get(String(id))) || {};
+            const namaPt = (meta.nama_pt || '').toUpperCase();
+            if (namaPt.includes('MITRA BELANJA ANDA') || namaPt.includes('MBA')) {
+                hasMba = true;
+            } else {
+                hasNonMba = true;
+            }
+        });
+
+        if (hasMba && !hasNonMba) return 'mba';
+        if (!hasMba && hasNonMba) return 'non_mba';
+        if (hasMba && hasNonMba) return 'mixed';
+        return 'none';
+    }
+
+    function updateBillToName() {
+        const bpSelect = document.getElementById('choices-bp');
+        const nameInput = document.getElementById('bill_to_name');
+        if (!bpSelect || !nameInput) return;
+        const opt = bpSelect.options[bpSelect.selectedIndex];
+        if (opt && opt.dataset && opt.dataset.name) {
+            nameInput.value = opt.dataset.name;
+        }
+    }
+
+    async function loadBiltuOptions(savedBpValue = null) {
+        const supplierSelect = document.getElementById('choices-supplier');
+        const bpSelect = document.getElementById('choices-bp');
+        const bpHint = document.getElementById('bp_status_text');
+        if (!bpSelect) return;
+
+        const supplierCode = supplierSelect ? supplierSelect.value : '';
+        if (!supplierCode) {
+            bpSelect.disabled = true;
+            bpSelect.innerHTML = '<option value="" disabled selected class="text-gray-400">Pilih Supplier terlebih dahulu...</option>';
+            if (bpHint) bpHint.textContent = '';
+            return;
+        }
+
+        const ptStatus = getSelectedTokoPtStatus();
+        let url = '{{ url('/supplier_rafaksi') }}/' + encodeURIComponent(supplierCode) + '/biltus';
+        if (ptStatus === 'mba') {
+            url += '?is_mba=1';
+        } else if (ptStatus === 'non_mba') {
+            url += '?is_mba=0';
+        }
+
+        bpSelect.disabled = true;
+        bpSelect.innerHTML = '<option value="" disabled selected class="text-gray-400">Memuat data BP...</option>';
+        if (bpHint) bpHint.textContent = 'Memuat C_BPartner_ID...';
+
+        try {
+            const res = await fetch(url);
+            const json = await res.json();
+            const list = (json && json.data) ? json.data : [];
+
+            bpSelect.disabled = false;
+            bpSelect.innerHTML = '';
+
+            if (list.length === 0) {
+                let msg = 'Tidak ada C_BPartner_ID untuk supplier ini';
+                if (ptStatus === 'mba') msg += ' (PT MBA)';
+                else if (ptStatus === 'non_mba') msg += ' (Non-MBA)';
+                bpSelect.innerHTML = `<option value="" disabled selected class="text-gray-400">${msg}</option>`;
+                if (bpHint) bpHint.innerHTML = `<span class="text-amber-600 font-medium">${msg}. Silakan cek Master Biltu.</span>`;
+                return;
+            }
+
+            const defaultOpt = document.createElement('option');
+            defaultOpt.value = '';
+            defaultOpt.disabled = true;
+            defaultOpt.className = 'text-gray-400';
+            defaultOpt.textContent = '-- Pilih Business Partner ID --';
+            bpSelect.appendChild(defaultOpt);
+
+            let preselected = false;
+            const targetVal = savedBpValue || bpSelect.dataset.oldValue || bpSelect.value || '{{ old('bill_to_code', $loc->bill_to_code) }}';
+
+            list.forEach(item => {
+                const opt = document.createElement('option');
+                opt.value = item.C_BPartner_ID;
+                opt.textContent = item.label || `${item.C_BPartner_ID} - ${item.value} (${item.name})`;
+                opt.className = 'text-gray-900';
+                opt.dataset.value = item.value || '';
+                opt.dataset.name = item.name || '';
+                opt.dataset.isMba = item.is_mba ? '1' : '0';
+
+                if (targetVal && (String(item.C_BPartner_ID) === String(targetVal) || String(item.value) === String(targetVal))) {
+                    opt.selected = true;
+                    preselected = true;
+                }
+                bpSelect.appendChild(opt);
+            });
+
+            if (!preselected && list.length === 1) {
+                bpSelect.options[1].selected = true;
+                preselected = true;
+            }
+
+            if (!preselected) {
+                defaultOpt.selected = true;
+            }
+
+            updateBillToName();
+
+            if (bpHint) {
+                let info = `Ditemukan ${list.length} BPartner untuk supplier ini`;
+                if (ptStatus === 'mba') info += ' (Filter: PT MBA)';
+                else if (ptStatus === 'non_mba') info += ' (Filter: Non-MBA)';
+                bpHint.textContent = info;
+            }
+        } catch (e) {
+            console.error('Error loadBiltuOptions:', e);
+            bpSelect.disabled = false;
+            bpSelect.innerHTML = '<option value="" disabled selected class="text-red-500">Gagal memuat BPartner</option>';
+            if (bpHint) bpHint.textContent = 'Gagal memuat data BP';
+        }
+    }
+
+    const bpSelectEl = document.getElementById('choices-bp');
+    if (bpSelectEl) {
+        bpSelectEl.addEventListener('change', updateBillToName);
+    }
     // Selected toko ids for edit
     window.selectedTokos = @json($loc->tokos->pluck('id'));
 
@@ -279,9 +435,11 @@
         if (selectedSupplier) {
             supplierNameInput.value = selectedSupplier.nama_supplier;
         } else {
-            supplierNameInput.value = ''; // Kosongkan jika tidak ada yang dipilih
+            supplierNameInput.value = '';
         }
-    })
+
+        loadBiltuOptions();
+    });
 
     function openModal() {
         document.getElementById('supplierModal').classList.remove('hidden');
@@ -436,11 +594,27 @@
                     `;
                     container.appendChild(div);
                 });
+
+                loadBiltuOptions();
             })
             .catch(error => {
                 console.error('Error fetching tokos:', error);
                 container.innerHTML = '<div class="col-span-full text-center text-red-500 text-sm py-4">Gagal memuat data.</div>';
             });
+    }
+
+    document.getElementById('toko_container').addEventListener('change', function(e){
+        if (e.target.matches('input[type=checkbox]')) {
+            loadBiltuOptions();
+        }
+    });
+
+    const localPtFilter = document.getElementById('local_pt_filter');
+    if (localPtFilter) {
+        localPtFilter.addEventListener('change', function() {
+            const regVal = document.getElementById('region_filter').value;
+            fetchTokos(regVal);
+        });
     }
 </script>
 <script>
@@ -462,6 +636,20 @@
                 regionSelect.value = initialRegion;
             }
             fetchTokos(initialRegion);
+        }
+
+        loadBiltuOptions('{{ old('bill_to_code', $loc->bill_to_code) }}');
+
+        const locForm = document.getElementById('locEditForm');
+        if (locForm) {
+            locForm.addEventListener('submit', function(e) {
+                const bpSelect = document.getElementById('choices-bp');
+                if (!bpSelect || !bpSelect.value) {
+                    e.preventDefault();
+                    alert('Silakan pilih Business Partner ID (Biltu) terlebih dahulu!');
+                    return false;
+                }
+            });
         }
     });
 </script>
