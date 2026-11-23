@@ -95,7 +95,7 @@
                 </div>
 
                 {{-- Business Partner ID (Biltu) --}}
-                <div>
+                <!-- <div>
                     <label for="choices-bp" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
                         Business Partner ID <span class="text-rose-500">*</span>
                     </label>
@@ -106,7 +106,7 @@
                         </select>
                     </div>
                     <p id="bp_status_text" class="text-xs text-slate-500 mt-1"></p>
-                </div>
+                </div> -->
                 
                 {{-- Category --}}
                 <div>

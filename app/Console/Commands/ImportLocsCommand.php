@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Mail\ImportLocInfo;
+use App\Models\Biltu;
 use App\Models\ImportLocLog;
 use App\Models\Loc;
 use App\Models\NotificationRecipient;
@@ -103,6 +104,7 @@ class ImportLocsCommand extends Command
             $successCount = 0;
             $updatedCount = 0;
             $skippedCount = 0;
+            $newBiltuCount = 0;
             $lineNumber = 1; // Baris 1 adalah header
 
             // Cache data LOC yang sudah ada di database ke memori:
@@ -117,6 +119,25 @@ class ImportLocsCommand extends Command
                         'ppn'             => (float) $loc->ppn,
                         'amount_incl_ppn' => (float) $loc->amount_incl_ppn,
                     ];
+                }
+            }
+
+            // Cache data Master Biltu yang sudah ada di database ke memori:
+            // Digunakan untuk auto-add jika ada bill_to_code baru dari LOC yang belum terdaftar
+            $existingBiltus = [];
+            $pairedBiltusMap = []; // Key: base code (misal C01714 dari JC01714 atau C01714)
+            foreach (Biltu::select('id', 'client', 'C_BPartner_ID', 'value', 'name', 'vendor_no', 'is_mba', 'taxid', 'Address1', 'Address2', 'City', 'regionName', 'postal', 'phone')->cursor() as $b) {
+                $vKey = strtoupper(trim((string) $b->value));
+                if ($vKey !== '') {
+                    $existingBiltus[$vKey] = $b;
+                    $baseCode = str_starts_with($vKey, 'JC') ? substr($vKey, 1) : $vKey;
+                    if (!isset($pairedBiltusMap[$baseCode])) {
+                        $pairedBiltusMap[$baseCode] = $b;
+                    }
+                }
+                $cKey = strtoupper(trim((string) $b->C_BPartner_ID));
+                if ($cKey !== '' && !isset($existingBiltus[$cKey])) {
+                    $existingBiltus[$cKey] = $b;
                 }
             }
 
@@ -191,6 +212,74 @@ class ImportLocsCommand extends Command
                 $nominal       = $cleanDecimal($row[13] ?? null);
                 $ppn           = $cleanDecimal($row[14] ?? null);
                 $amountInclPpn = $cleanDecimal($row[15] ?? null);
+
+                $billToCode = trim((string) ($row[1] ?? ''));
+                $billToName = trim((string) ($row[2] ?? ''));
+
+                // Auto-add ke Master Biltu jika belum terdaftar
+                if ($billToCode !== '') {
+                    $valUpper = strtoupper($billToCode);
+                    if (!isset($existingBiltus[$valUpper])) {
+                        $isMba = str_starts_with($valUpper, 'JC');
+                        $client = $isMba ? 'PT Mitra Belanja Anda' : 'GrandLucky';
+
+                        // Cari partner pasangan (contoh: JC01714 pasangannya C01714) untuk mewarisi C_BPartner_ID & atribut alamat
+                        $baseCode = $isMba ? substr($valUpper, 1) : $valUpper;
+                        $pairedBiltu = $pairedBiltusMap[$baseCode] ?? null;
+
+                        $cBPartnerId = $pairedBiltu ? $pairedBiltu->C_BPartner_ID : $billToCode;
+
+                        try {
+                            $newBiltuId = DB::table('biltus')->insertGetId([
+                                'client'        => $client,
+                                'C_BPartner_ID' => $cBPartnerId,
+                                'value'         => $billToCode,
+                                'name'          => $billToName ?: ($supplierName ?: $billToCode),
+                                'vendor_no'     => $supplierCode ?: null,
+                                'is_mba'        => $isMba,
+                                'taxid'         => $pairedBiltu->taxid ?? null,
+                                'Address1'      => $pairedBiltu->Address1 ?? null,
+                                'Address2'      => $pairedBiltu->Address2 ?? null,
+                                'Address3'      => $pairedBiltu->Address3 ?? null,
+                                'Address4'      => $pairedBiltu->Address4 ?? null,
+                                'City'          => $pairedBiltu->City ?? null,
+                                'regionName'    => $pairedBiltu->regionName ?? null,
+                                'postal'        => $pairedBiltu->postal ?? null,
+                                'phone'         => $pairedBiltu->phone ?? null,
+                                'created_at'    => now(),
+                                'updated_at'    => now(),
+                            ]);
+
+                            $newBiltuObj = (object) [
+                                'id'            => $newBiltuId,
+                                'client'        => $client,
+                                'C_BPartner_ID' => $cBPartnerId,
+                                'value'         => $billToCode,
+                                'name'          => $billToName ?: ($supplierName ?: $billToCode),
+                                'vendor_no'     => $supplierCode ?: null,
+                                'is_mba'        => $isMba,
+                            ];
+                            $existingBiltus[$valUpper] = $newBiltuObj;
+                            if (!isset($pairedBiltusMap[$baseCode])) {
+                                $pairedBiltusMap[$baseCode] = $newBiltuObj;
+                            }
+                            $newBiltuCount++;
+                            $this->line("-> Auto-added Master Biltu: [{$billToCode}] " . ($billToName ?: $supplierName) . " (Client: {$client}, Vendor: {$supplierCode})");
+                        } catch (\Exception $e) {
+                            Log::warning("Gagal auto-add Master Biltu [{$billToCode}]: " . $e->getMessage());
+                        }
+                    } else {
+                        // Jika sudah ada tapi vendor_no masih kosong di database, tautkan dengan supplierCode
+                        $existingB = $existingBiltus[$valUpper];
+                        if (empty($existingB->vendor_no) && !empty($supplierCode)) {
+                            DB::table('biltus')->where('id', $existingB->id)->update([
+                                'vendor_no'  => $supplierCode,
+                                'updated_at' => now(),
+                            ]);
+                            $existingB->vendor_no = $supplierCode;
+                        }
+                    }
+                }
 
                 // Masukkan data valid ke batch staging inbound
                 $stagingBatch[] = [
@@ -363,7 +452,7 @@ class ImportLocsCommand extends Command
             fclose($fileHandle);
 
             $failedCount = count($failedRows);
-            $this->info("-> Selesai membaca file. Total: {$totalRows} | Baru: {$successCount} | Diupdate: {$updatedCount} | Sudah Ada (Skip): {$skippedCount} | Gagal/Error: {$failedCount}");
+            $this->info("-> Selesai membaca file. Total: {$totalRows} | Baru: {$successCount} | Diupdate: {$updatedCount} | Biltu Ditambahkan: {$newBiltuCount} | Sudah Ada (Skip): {$skippedCount} | Gagal/Error: {$failedCount}");
 
             // Tentukan status import
             if ($totalRows === 0) {
