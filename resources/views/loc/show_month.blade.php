@@ -84,6 +84,7 @@
                         <th class="px-6 py-4">Supplier Name</th>
                         <th class="px-6 py-4">Category</th>                        
                         <th class="px-6 py-4">Periode Promo</th>
+                        <th class="px-6 py-4">Bisa Diperpanjang</th>
                         <th class="px-6 py-4">No. RAF</th>
                         <th class="px-6 py-4">No. Invoice</th>
                         <!-- <th class="px-6 py-4">Region</th> -->
@@ -150,6 +151,10 @@
                                     {{ \Carbon\Carbon::parse($loc->periode_akhir)->format('d M Y') }}
                                 </div>
                             </td>
+
+                            <td class="px-6 py-4">
+                                <div class="font-semibold text-gray-800">{{ $loc->bisa_diperpanjang ? 'Bisa' : "Tidak Bisa"  }}</div>
+                            </td>                            
                         
                             {{-- No RAF --}}
                             <td class="px-6 py-4 font-bold text-gray-800">

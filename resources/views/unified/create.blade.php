@@ -73,18 +73,18 @@
                 </div>    
 
                 {{-- Business Partner ID --}}
-                <!-- <div>
+                <div>
                     <label for="choices-bp" class="block text-sm font-semibold text-gray-700 mb-1.5">
                         Business Partner ID <span class="text-red-500">*</span>
                     </label>
                     <div class="relative">
                         <select name="bp" id="choices-bp" data-old-value="{{ old('bp') }}"
-                            class="w-full rounded-md border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 shadow-sm" required>
+                            class="w-full rounded-md border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 shadow-sm">
                             <option value="" disabled selected class="text-gray-400">Pilih Supplier terlebih dahulu...</option>
                         </select>
                     </div>
                     <p id="bp_status_text" class="text-xs text-gray-500 mt-1"></p>
-                </div>     -->
+                </div>    
                 
                 {{-- Category --}}
                 <div>
@@ -862,7 +862,7 @@
         }
 
         // Validasi 1b: Business Partner ID
-        // const bpSelect = document.getElementById('choices-bp');
+        const bpSelect = document.getElementById('choices-bp');
         // if (!bpSelect || !bpSelect.value) {
         //     e.preventDefault();
         //     btn.disabled = false;

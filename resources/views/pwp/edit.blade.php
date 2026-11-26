@@ -77,18 +77,18 @@
                 </div>
 
                 {{-- Business Partner ID (Biltu) --}}
-                <!-- <div>
+                <div>
                     <label for="choices-bp" class="block text-sm font-semibold text-gray-700 mb-1.5">
                         Business Partner ID <span class="text-red-500">*</span>
                     </label>
                     <div class="relative">
                         <select name="bp" id="choices-bp" data-old-value="{{ old('bp', $pwp->bp) }}"
-                            class="w-full rounded-md border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 shadow-sm transition-all focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" required>
+                            class="w-full rounded-md border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 shadow-sm transition-all focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500">
                             <option value="" disabled selected class="text-gray-400">Pilih Supplier terlebih dahulu...</option>
                         </select>
                     </div>
                     <p id="bp_status_text" class="text-xs text-gray-500 mt-1"></p>
-                </div> -->
+                </div>
 
                 {{-- Category --}}
                 <div>
@@ -911,11 +911,11 @@
     // error apapun kalau masih pakai field per-baris.
     document.getElementById('pwpEditForm').addEventListener('submit', function(e){
         const bpSelect = document.getElementById('choices-bp');
-        if (!bpSelect || !bpSelect.value) {
-            e.preventDefault();
-            alert('Silakan pilih Business Partner ID (BP) terlebih dahulu!');
-            return false;
-        }
+        // if (bpSelect && bpSelect.offsetParent !== null && !bpSelect.value) {
+        //     e.preventDefault();
+        //     alert('Silakan pilih Business Partner ID (BP) terlebih dahulu!');
+        //     return false;
+        // }
         document.getElementById('items_json_input').value = JSON.stringify(window.itemRows);
     });
 

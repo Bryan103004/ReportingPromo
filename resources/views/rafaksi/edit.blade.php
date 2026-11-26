@@ -95,18 +95,18 @@
                 </div>
 
                 {{-- Business Partner ID (Biltu) --}}
-                <!-- <div>
+                <div>
                     <label for="choices-bp" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
                         Business Partner ID <span class="text-rose-500">*</span>
                     </label>
                     <div class="relative">
                         <select name="bp" id="choices-bp" data-old-value="{{ old('bp', $rafaksi->bp) }}"
-                            class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 shadow-xs transition focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-500/10" required>
+                            class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 shadow-xs transition focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-500/10">
                             <option value="" disabled selected class="text-slate-400">Pilih Supplier terlebih dahulu...</option>
                         </select>
                     </div>
                     <p id="bp_status_text" class="text-xs text-slate-500 mt-1"></p>
-                </div> -->
+                </div>
                 
                 {{-- Category --}}
                 <div>
@@ -961,11 +961,11 @@
     // error apapun kalau masih pakai field per-baris.
     document.getElementById('rafaksiEditForm').addEventListener('submit', function(e){
         const bpSelect = document.getElementById('choices-bp');
-        if (!bpSelect || !bpSelect.value) {
-            e.preventDefault();
-            alert('Silakan pilih Business Partner ID (BP) terlebih dahulu!');
-            return false;
-        }
+        // if (bpSelect && bpSelect.offsetParent !== null && !bpSelect.value) {
+        //     e.preventDefault();
+        //     alert('Silakan pilih Business Partner ID (BP) terlebih dahulu!');
+        //     return false;
+        // }
         document.getElementById('items_json_input').value = JSON.stringify(window.itemRows);
     });
 </script>
