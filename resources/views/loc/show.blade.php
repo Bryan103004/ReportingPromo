@@ -91,6 +91,48 @@
             </div>
 
             <div class="grid grid-cols-3 gap-4 px-6 py-4">
+                <dt class="text-sm font-semibold text-gray-500">Status Kirim ke AR</dt>
+                <dd class="col-span-2 text-sm flex flex-wrap items-center gap-3">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold {{ $loc->status_email !== 'aktif' ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : 'bg-gray-100 text-gray-700 border border-gray-200' }}">
+                        {{ $loc->status_email !== 'aktif' ? 'SUDAH SIAP' : 'BELUM SIAP' }}
+                    </span>
+                    <button type="button" onclick="showArStatusLogs('loc', {{ $loc->id }}, '{{ addslashes($loc->no_raf ?? '-') }}')" class="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-lg text-xs font-semibold transition shadow-xs" title="Lihat Riwayat Log Status AR">
+                        <span>📋</span> Lihat Riwayat Log Status AR
+                    </button>
+                </dd>
+            </div>
+
+            @if($loc->ar_ready_by || $loc->ar_cancel_by)
+            <div class="grid grid-cols-3 gap-4 px-6 py-4 bg-gray-50/60">
+                <dt class="text-sm font-semibold text-gray-500">Info Terakhir Status AR</dt>
+                <dd class="col-span-2 text-xs space-y-1.5 text-gray-700">
+                    @if($loc->ar_ready_by)
+                        <div class="flex items-center gap-2">
+                            <span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-[10px]">LATEST SIAP</span>
+                            <span class="font-semibold text-gray-800">{{ $loc->ar_ready_by }}</span>
+                            <span class="text-gray-400">pada</span>
+                            <span class="text-gray-600 font-mono">{{ $loc->ar_ready_at ?? '-' }}</span>
+                            @if($loc->ar_ready_count)
+                                <span class="text-[10px] text-gray-400 font-semibold">({{ $loc->ar_ready_count }}x Siap)</span>
+                            @endif
+                        </div>
+                    @endif
+                    @if($loc->ar_cancel_by)
+                        <div class="flex items-center gap-2">
+                            <span class="px-1.5 py-0.5 rounded bg-red-100 text-red-800 font-bold text-[10px]">LATEST CANCEL</span>
+                            <span class="font-semibold text-gray-800">{{ $loc->ar_cancel_by }}</span>
+                            <span class="text-gray-400">pada</span>
+                            <span class="text-gray-600 font-mono">{{ $loc->ar_cancel_at ?? '-' }}</span>
+                            @if($loc->ar_cancel_count)
+                                <span class="text-[10px] text-gray-400 font-semibold">({{ $loc->ar_cancel_count }}x Cancel)</span>
+                            @endif
+                        </div>
+                    @endif
+                </dd>
+            </div>
+            @endif
+
+            <div class="grid grid-cols-3 gap-4 px-6 py-4">
                 <dt class="text-sm font-semibold text-gray-500">Status Invoice</dt>
                 <dd class="col-span-2 text-sm flex flex-wrap items-center gap-3">
                     <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold {{ $loc->invoice_status ? 'bg-green-100 text-green-800 border border-green-200' : 'bg-gray-100 text-gray-700 border border-gray-200' }}">

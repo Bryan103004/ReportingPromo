@@ -132,6 +132,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/loc/import-logs', [LocController::class, 'importLogs'])->name('loc.import-logs');
     Route::get('/loc/goodwill-payments', [LocController::class, 'getGoodwillPayments'])->name('loc.goodwill-payments');
     Route::get('/invoice-logs/{type}/{id}', [UtilityController::class, 'getInvoiceLogs'])->name('invoice.logs');
+    Route::get('/ar-status-logs/{type}/{id}', [UtilityController::class, 'getArStatusLogs'])->name('ar-status.logs');
+    // Route::get('/loc/{id}/perpanjang',[LocController::class, 'viewPerpanjangPromo']);
+    // Route::put('/loc/{id}/perpanjang',[LocController::class, 'perpanjangPromo']);
     Route::resource('loc', LocController::class);
 
     Route::resource('region', RegionController::class);

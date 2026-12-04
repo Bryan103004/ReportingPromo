@@ -74,7 +74,7 @@
                     </label>
                     <div class="relative">
                         <select name="bill_to_code" id="choices-bp" data-old-value="{{ old('bill_to_code', $loc->bill_to_code) }}"
-                            class="w-full rounded-md border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 shadow-sm transition-all focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" required>
+                            class="w-full rounded-md border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 shadow-sm transition-all focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500">
                             <option value="" disabled selected class="text-gray-400">Pilih Supplier terlebih dahulu...</option>
                         </select>
                         <input type="hidden" name="bill_to_name" id="bill_to_name" value="{{ old('bill_to_name', $loc->bill_to_name) }}">
@@ -136,6 +136,34 @@
                 <div>
                     <label for="periode_bulan" class="block text-sm font-semibold text-gray-700 mb-1.5">Periode Rekap<span class="text-red-500">*</span></label>
                     <input type="text" name="periode_bulan" id="periode_bulan" value="{{ old('periode_bulan', $loc->periode_bulan ? date('Y-m-d', strtotime($loc->periode_bulan)) : '') }}" class="date-dmy w-full rounded-md border border-gray-300 px-4 py-2.5 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-colors" required>
+                </div>
+
+                {{-- Bisa Diperpanjang --}}
+                <div>
+                    <label for="bisa_diperpanjang" class="block text-sm font-semibold text-gray-700 mb-1.5">
+                        Bisa Perpanjang <span class="text-red-500">*</span>
+                    </label>
+                    
+                    <div class="flex items-center mt-2">
+                        {{-- Input hidden agar nilai 0 terkirim saat checkbox tidak dicentang --}}
+                        <input type="hidden" name="bisa_diperpanjang" value="0">
+                        
+                        <input 
+                            type="checkbox" 
+                            name="bisa_diperpanjang" 
+                            id="bisa_diperpanjang" 
+                            value="1"
+                            {{ old('bisa_diperpanjang', $loc->bisa_diperpanjang ?? false) ? 'checked' : '' }}
+                            class="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                        >
+                        <label for="bisa_diperpanjang" class="ml-2 text-sm text-gray-700 cursor-pointer select-none">
+                            Ya, LOC ini dapat diperpanjang
+                        </label>
+                    </div>
+
+                    @error('bisa_diperpanjang')
+                        <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
+                    @enderror
                 </div>
 
                 <div class="md:col-span-2 text-lg font-semibold text-gray-700 border-b pb-2 mt-4">Pemilihan Toko (Store)</div>
@@ -644,11 +672,11 @@
         if (locForm) {
             locForm.addEventListener('submit', function(e) {
                 const bpSelect = document.getElementById('choices-bp');
-                if (!bpSelect || !bpSelect.value) {
-                    e.preventDefault();
-                    alert('Silakan pilih Business Partner ID (Biltu) terlebih dahulu!');
-                    return false;
-                }
+                // if (!bpSelect || !bpSelect.value) {
+                //     e.preventDefault();
+                //     alert('Silakan pilih Business Partner ID (Biltu) terlebih dahulu!');
+                //     return false;
+                // }
             });
         }
     });

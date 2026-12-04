@@ -25,6 +25,11 @@ class Loc extends Model
         return $this->hasMany(InvoiceLog::class, 'document_id')->where('document_type', 'loc')->orderBy('action_at', 'desc');
     }
 
+    public function arStatusLogs()
+    {
+        return $this->hasMany(ArStatusLog::class, 'document_id')->where('document_type', 'loc')->orderBy('action_at', 'desc');
+    }
+
     public function supplierRafaksi()
     {
         return $this->belongsTo(SupplierRafaksi::class, 'supplier_code', 'kode_supplier');

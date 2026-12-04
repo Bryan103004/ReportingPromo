@@ -11,6 +11,7 @@ use App\Models\Region;
 use App\Models\SupplierRafaksi;
 use App\Models\Toko;
 use App\Services\ActivityLogger;
+use App\Services\ArStatusService;
 use App\Services\CategorySpvService;
 use App\Services\ClaimCalculator;
 use Illuminate\Http\Request;
@@ -966,20 +967,9 @@ class JsmController extends Controller
             return redirect()->back()->with('error', 'Anda tidak memiliki hak akses untuk mengubah status kesiapan dokumen ke AR.');
         }
 
-        $jsm->update([
-            'status_email' => 'aktif',
-            'status_email_updated_by' => auth()->id(),
-            'status_email_updated_at' => now(),
-        ]);
+        ArStatusService::markNotReady($jsm, 'jsm');
 
-        ActivityLogger::logUpdate(
-            $jsm,
-            $jsm->id,
-            ['status_email' => 'aktif'],
-            "Updated Jsm #{$jsm->id}: status_email set to aktif"
-        );
-
-        return redirect()->back()->with('success', 'Status email berhasil diubah menjadi aktif.');
+        return redirect()->back()->with('success', 'Status dokumen berhasil diubah menjadi Belum Siap ke AR.');
     }
 
     public function statusTidakAktif(Jsm $jsm){
@@ -987,20 +977,9 @@ class JsmController extends Controller
             return redirect()->back()->with('error', 'Anda tidak memiliki hak akses untuk mengubah status kesiapan dokumen ke AR.');
         }
 
-        $jsm->update([
-            'status_email' => 'tidak_aktif',
-            'status_email_updated_by' => auth()->id(),
-            'status_email_updated_at' => now(),
-        ]);
+        ArStatusService::markReady($jsm, 'jsm');
 
-        ActivityLogger::logUpdate(
-            $jsm,
-            $jsm->id,
-            ['status_email' => 'tidak_aktif'],
-            "Updated Jsm #{$jsm->id}: status_email set to tidak_aktif"
-        );
-
-        return redirect()->back()->with('success', 'Status email berhasil diubah menjadi tidak aktif.');
+        return redirect()->back()->with('success', 'Status dokumen berhasil ditandai Sudah Siap ke AR.');
     }
 
 

@@ -44,22 +44,26 @@ class LocMailCommand extends Command
     {
         $today = Carbon::today();
 
-        // 1. Ambil semua data loc OSS yang punya tanggal berakhir
+        // 1. Ambil semua data loc yang bisa diperpanjang dan punya tanggal berakhir
         // Kita filter di level Collection agar lebih fleksibel mengambil data 'bulan'
-        $allLoc = Loc::with(['supplierRafaksi','tokos', 'categories', 'reminder'])
+        $allLoc = Loc::with(['supplierRafaksi', 'tokos', 'categories', 'reminder'])
+                    ->where('bisa_diperpanjang', 1)
                     ->whereNotNull('periode_akhir')
                     ->get();
 
         // 2. Filter data yang benar-benar masuk masa tenggang
         $locToRemind = $allLoc->filter(function ($loc) use ($today) {
-            $bulanReminder = $loc->reminder->bulan ?? 0;
+            if (empty($loc->periode_akhir) || $loc->periode_akhir === '0000-00-00') {
+                return false;
+            }
+            $bulanReminder = (int) ($loc->reminder->bulan ?? $loc->reminder_id ?? 0);
             if ($bulanReminder <= 0) return false;
 
-            $tglMulaiReminder = Carbon::parse($loc->periode_akhir)->subMonths($bulanReminder);
-            
-            // Return true jika: hari ini >= tanggal mulai reminder DAN hari ini <= tanggal berakhir + 1 bulan (toleransi)
-            return $today->greaterThanOrEqualTo($tglMulaiReminder) 
-                && $today->lessThanOrEqualTo(Carbon::parse($loc->tanggal_berakhir)->addMonth());
+            $tglMulaiReminder = Carbon::parse($loc->periode_akhir)->startOfDay()->subMonths($bulanReminder);
+
+            // Return true jika: hari ini >= tanggal mulai reminder DAN hari ini <= periode_akhir + 1 bulan (toleransi)
+            return $today->greaterThanOrEqualTo($tglMulaiReminder)
+                && $today->lessThanOrEqualTo(Carbon::parse($loc->periode_akhir)->startOfDay()->addMonth());
         });
 
         if ($locToRemind->isEmpty()) {
@@ -81,8 +85,8 @@ class LocMailCommand extends Command
 
         // 4. Kirim Email Rekap (Satu email berisi semua izin yang perlu di-reminder)
         foreach ($users as $user) {
-            Mail::to($user->email)->send(new LocMail($user, $locToRemind));
-            $this->info("Email Reminder Rafaksi dikirim ke: {$user->email}");
+            Mail::to($user->email)->send(new LocMail($locToRemind, $user));
+            $this->info("Email Reminder LOC dikirim ke: {$user->email}");
         }
 
         return 0;

@@ -13,6 +13,7 @@ use App\Models\Region;
 use App\Models\SupplierRafaksi;
 use App\Models\Toko;
 use App\Services\ActivityLogger;
+use App\Services\ArStatusService;
 use App\Services\CategorySpvService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
@@ -194,7 +195,7 @@ class LocController extends Controller
         $query = Loc::with(['tokos', 'documents', 'categories', 'invoiceGoodwills.payments'])
             ->where('periode_bulan', '>=', $periodeStart)
             ->where('periode_bulan', '<', $periodeEnd)
-            ->orderBy('created_at', 'desc');
+            ->orderBy('periode_akhir', 'desc');
 
         $periodeTitle = $periodeStart->translatedFormat('F Y');
 
@@ -371,6 +372,7 @@ class LocController extends Controller
             'toko_id' => 'exists:tokos,id',
             'category_id' => 'exists:categories,id',
             'document_file.*' => 'nullable|file|mimes:pdf|max:10240',
+            'bisa_diperpanjang' => 'required|boolean'
         ]);
 
         $year = Carbon::parse($loc->periode_bulan)->year;
@@ -766,6 +768,7 @@ class LocController extends Controller
     {
         // 1. Validasi dinamis dengan membandingkan langsung ke data awal di database
         $request->validate([
+            'periode_akhir' => 'required|date',
             'periode_bulan' => 'required|date'
         ]);
 
@@ -777,22 +780,29 @@ class LocController extends Controller
         $year = Carbon::parse($loc->periode_bulan)->format('Y');
         $month = Carbon::parse($loc->periode_bulan)->format('m');
 
+        ActivityLogger::logUpdate(
+            $loc,
+            $loc->id,
+            [
+                'periode_akhir' => $loc->periode_akhir,
+                'periode_bulan' => $loc->periode_bulan,
+            ],
+            "Perpanjang promo Loc #{$loc->id}: {$loc->supplier_name} hingga {$loc->periode_akhir}"
+        );
+
         // 4. Redirect aman ke halaman indeks bulan baru
         return redirect()
             ->route('loc.show_month', ['year' => $year, 'month' => $month])
-            ->with('success', 'Loc dengan ID: ' . $loc->id . ' berhasil diupdate.');
+            ->with('success', 'Loc dengan NO: ' . $loc->no_raf . ' berhasil diupdate.');
     }
 
-    public function renewIndex(Request $request){
-        $id = $request->query('id');
+    public function renewIndex(Request $request)
+    {
+        $loc = Loc::findOrFail($request->id);
 
-        if (!$id) {
-            abort(404, 'Parameter ID tidak ditemukan.');
-        }
-
-        $loc = Loc::findOrFail($id);
         return view('loc.renew_index', compact('loc'));
     }
+
 
     public function approve(Request $request, Loc $loc)
     {
@@ -932,20 +942,9 @@ class LocController extends Controller
             return redirect()->back()->with('error', 'Anda tidak memiliki hak akses untuk mengubah status kesiapan dokumen ke AR.');
         }
 
-        $loc->update([
-            'status_email' => 'aktif',
-            'status_email_updated_by' => auth()->id(),
-            'status_email_updated_at' => now(),
-        ]);
+        ArStatusService::markNotReady($loc, 'loc');
 
-        ActivityLogger::logUpdate(
-            $loc,
-            $loc->id,
-            ['status_email' => 'aktif'],
-            "Updated Loc #{$loc->id}: status_email set to aktif"
-        );
-
-        return redirect()->back()->with('success', 'Status email berhasil diubah menjadi aktif.');
+        return redirect()->back()->with('success', 'Status dokumen berhasil diubah menjadi Belum Siap ke AR.');
     }
 
     public function statusTidakAktif(Loc $loc)
@@ -954,20 +953,9 @@ class LocController extends Controller
             return redirect()->back()->with('error', 'Anda tidak memiliki hak akses untuk mengubah status kesiapan dokumen ke AR.');
         }
 
-        $loc->update([
-            'status_email' => 'tidak_aktif',
-            'status_email_updated_by' => auth()->id(),
-            'status_email_updated_at' => now(),
-        ]);
+        ArStatusService::markReady($loc, 'loc');
 
-        ActivityLogger::logUpdate(
-            $loc,
-            $loc->id,
-            ['status_email' => 'tidak_aktif'],
-            "Updated Loc #{$loc->id}: status_email set to tidak_aktif"
-        );
-
-        return redirect()->back()->with('success', 'Status email berhasil diubah menjadi tidak aktif.');
+        return redirect()->back()->with('success', 'Status dokumen berhasil ditandai Sudah Siap ke AR.');
     }
 
     public function updateStatusInvoice(Loc $loc)
@@ -1137,5 +1125,28 @@ class LocController extends Controller
             }),
             'sibling_invoices'   => $siblingInvoices,
         ]);
+    }
+
+    public function viewPerpanjangPromo(Loc $loc){
+        return view('loc.perpanjang', compact('loc'));
+    }
+
+
+    public function perpanjangPromo(Loc $loc, Request $request){
+
+        $validatedData = $request->validate([
+            'periode_akhir' => 'required|date'
+        ]);
+
+        $loc->update([
+            'periode_akhir' => $validatedData['periode_akhir']
+        ]);
+
+        ActivityLogger::logUpdate(
+            $loc,
+            $loc->id,
+            ['periode_akhir' => $loc->periode_akhir],
+            "Perpanjang promo Loc #{$loc->id}: {$loc->supplier_name} hingga {$loc->periode_akhir}"
+        );
     }
 }

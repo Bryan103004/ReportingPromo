@@ -171,6 +171,7 @@
             </footer>
         </div>
         <x-invoice-log-modal />
+        <x-ar-status-log-modal />
         <x-goodwill-payment-modal />
         @livewireScripts
     

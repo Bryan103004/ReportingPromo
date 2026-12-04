@@ -178,16 +178,28 @@ class SendAllRenewalReminders extends Command
         $todayStr    = now()->format('Y-m-d');
         $todayCarbon = Carbon::today();
 
-        // 1. Ambil data dengan eager loading relasi 'tokos'.
-        // IFNULL(reminder_id, 0) supaya baris tanpa reminder_id tidak diam-diam ke-skip dari query.
-        $items = $modelClass::with('tokos')
+        // 1. Ambil data dengan eager loading relasi 'tokos' dan 'reminder'.
+        // Untuk modul LOC, hanya ambil data yang bisa_diperpanjang = true (1).
+        $itemsQuery = $modelClass::with(['tokos', 'reminder'])
             ->where('status_email', 'aktif')
-            ->whereNotNull('periode_akhir')
-            ->whereRaw(
-                '? >= DATE_SUB(periode_akhir, INTERVAL IFNULL(reminder_id, 0) MONTH)',
-                [$todayStr]
-            )
-            ->get();
+            ->whereNotNull('periode_akhir');
+
+        if ($moduleKey === 'loc') {
+            $itemsQuery->where('bisa_diperpanjang', 1);
+        }
+
+        $items = $itemsQuery->get()->filter(function ($item) use ($todayCarbon) {
+            if (empty($item->periode_akhir) || $item->periode_akhir === '0000-00-00') {
+                return false;
+            }
+            $bulanReminder = (int) ($item->reminder->bulan ?? $item->reminder_id ?? 0);
+            try {
+                $tglMulaiReminder = Carbon::parse($item->periode_akhir)->startOfDay()->subMonths($bulanReminder);
+            } catch (\Throwable $e) {
+                return false;
+            }
+            return $todayCarbon->greaterThanOrEqualTo($tglMulaiReminder);
+        })->values();
 
         if ($items->isEmpty()) {
             $msg = "Tidak ada data {$config['label']} yang memasuki periode notifikasi hari ini.";

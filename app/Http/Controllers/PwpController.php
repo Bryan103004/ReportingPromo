@@ -11,6 +11,7 @@ use App\Models\Region;
 use App\Models\SupplierRafaksi;
 use App\Models\Toko;
 use App\Services\ActivityLogger;
+use App\Services\ArStatusService;
 use App\Services\CategorySpvService;
 use App\Services\ClaimCalculator;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -995,20 +996,9 @@ class PwpController extends Controller
             return redirect()->back()->with('error', 'Anda tidak memiliki hak akses untuk mengubah status kesiapan dokumen ke AR.');
         }
 
-        $pwp->update([
-            'status_email' => 'aktif',
-            'status_email_updated_by' => auth()->id(),
-            'status_email_updated_at' => now(),
-        ]);
+        ArStatusService::markNotReady($pwp, 'pwp');
 
-        ActivityLogger::logUpdate(
-            $pwp,
-            $pwp->id,
-            ['status_email' => 'aktif'],
-            "Updated Pwp #{$pwp->id}: status_email set to aktif"
-        );
-
-        return redirect()->back()->with('success', 'Status email berhasil diubah menjadi aktif.');
+        return redirect()->back()->with('success', 'Status dokumen berhasil diubah menjadi Belum Siap ke AR.');
     }
 
     public function statusTidakAktif(Pwp $pwp){
@@ -1016,20 +1006,9 @@ class PwpController extends Controller
             return redirect()->back()->with('error', 'Anda tidak memiliki hak akses untuk mengubah status kesiapan dokumen ke AR.');
         }
 
-        $pwp->update([
-            'status_email' => 'tidak_aktif',
-            'status_email_updated_by' => auth()->id(),
-            'status_email_updated_at' => now(),
-        ]);
+        ArStatusService::markReady($pwp, 'pwp');
 
-        ActivityLogger::logUpdate(
-            $pwp,
-            $pwp->id,
-            ['status_email' => 'tidak_aktif'],
-            "Updated Pwp #{$pwp->id}: status_email set to tidak_aktif"
-        );
-
-        return redirect()->back()->with('success', 'Status email berhasil diubah menjadi tidak aktif.');
+        return redirect()->back()->with('success', 'Status dokumen berhasil ditandai Sudah Siap ke AR.');
     }
 
 

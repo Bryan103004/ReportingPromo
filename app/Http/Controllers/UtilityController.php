@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ArStatusLog;
 use App\Models\Category;
 use App\Models\InvoiceLog;
 use App\Models\Loc;
@@ -366,6 +367,29 @@ class UtilityController extends Controller
                     'id'           => $log->id,
                     'status'       => $log->status,
                     'status_label' => $log->status === 'done' ? 'Done' : 'Cancel (Batal)',
+                    'user_name'    => $log->user_name,
+                    'date'         => $log->action_at ? $log->action_at->format('d/m/Y') : '-',
+                    'time'         => $log->action_at ? $log->action_at->format('H:i:s') : '-',
+                    'datetime'     => $log->action_at ? $log->action_at->format('d M Y, H:i:s') : '-',
+                ];
+            })
+        ]);
+    }
+
+    public function getArStatusLogs($type, $id)
+    {
+        $logs = ArStatusLog::where('document_type', strtolower($type))
+            ->where('document_id', $id)
+            ->orderBy('action_at', 'desc')
+            ->get();
+
+        return response()->json([
+            'success' => true,
+            'logs' => $logs->map(function ($log) {
+                return [
+                    'id'           => $log->id,
+                    'status'       => $log->status,
+                    'status_label' => $log->status === 'siap' ? 'Siap ke AR' : 'Belum Siap (Cancel)',
                     'user_name'    => $log->user_name,
                     'date'         => $log->action_at ? $log->action_at->format('d/m/Y') : '-',
                     'time'         => $log->action_at ? $log->action_at->format('H:i:s') : '-',

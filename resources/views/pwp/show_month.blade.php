@@ -90,6 +90,12 @@
                         @endcan
                         @if (!auth()->user()->hasRole('AR OI'))
                             <th class="px-6 py-4 text-right">Status</th>
+                            <th class="px-6 py-4 text-right">AR Siap Count</th>
+                            <th class="px-6 py-4 text-right">Latest Siap By</th>
+                            <th class="px-6 py-4 text-right">Latest Siap At</th>
+                            <th class="px-6 py-4 text-right">AR Cancel Count</th>
+                            <th class="px-6 py-4 text-right">Latest AR Cancel By</th>
+                            <th class="px-6 py-4 text-right">Latest AR Cancel At</th>
                         @endif
                         <th class="px-6 py-4 text-right">Status Invoice</th>
                         @if(auth()->user()->can('can_invoice') || auth()->user()->hasAnyRole(['superadmin', 'admin']))
@@ -174,8 +180,40 @@
 
                             @if (!auth()->user()->hasRole('AR OI'))
                             <td class="px-6 py-4">
-                                <span class="bg-gray-100 text-gray-700 border border-gray-200 font-semibold px-2 py-1 rounded text-xs">
-                                    {{ $pwp->status_email === 'aktif' ? 'Belum Siap' : 'Siap' }}
+                                <button type="button" onclick="showArStatusLogs('pwp', {{ $pwp->id }}, '{{ addslashes($pwp->no_raf ?? '-') }}')" class="hover:opacity-80 transition cursor-pointer" title="Klik untuk Melihat Riwayat Log Status AR">
+                                    <span class="bg-gray-100 {{ $pwp->status_email === 'aktif' ? 'text-gray-700' : 'text-emerald-700' }} border border-gray-200 font-semibold px-2 py-1 rounded text-xs inline-flex items-center gap-1">
+                                        {{ $pwp->status_email === 'aktif' ? 'Belum Siap' : 'Siap' }} 📋
+                                    </span>
+                                </button>
+                            </td>
+                            <td class="px-6 py-4">
+                                <span class="bg-gray-100 text-emerald-700 border border-gray-200 font-semibold px-2 py-1 rounded text-xs">
+                                    {{ $pwp->ar_ready_count ?? 0 }}
+                                </span>
+                            </td>
+                            <td class="px-6 py-4">
+                                <span class="bg-gray-100 text-emerald-700 border border-gray-200 font-semibold px-2 py-1 rounded text-xs">
+                                    {{ $pwp->ar_ready_by ?? '-' }}
+                                </span>
+                            </td>
+                            <td class="px-6 py-4">
+                                <span class="bg-gray-100 text-emerald-700 border border-gray-200 font-semibold px-2 py-1 rounded text-xs">
+                                    {{ $pwp->ar_ready_at ?? '-' }}
+                                </span>
+                            </td>
+                            <td class="px-6 py-4">
+                                <span class="bg-gray-100 text-rose-600 border border-gray-200 font-semibold px-2 py-1 rounded text-xs">
+                                    {{ $pwp->ar_cancel_count ?? 0 }}
+                                </span>
+                            </td>
+                            <td class="px-6 py-4">
+                                <span class="bg-gray-100 text-rose-600 border border-gray-200 font-semibold px-2 py-1 rounded text-xs">
+                                    {{ $pwp->ar_cancel_by ?? '-' }}
+                                </span>
+                            </td>
+                            <td class="px-6 py-4">
+                                <span class="bg-gray-100 text-rose-600 border border-gray-200 font-semibold px-2 py-1 rounded text-xs">
+                                    {{ $pwp->ar_cancel_at ?? '-' }}
                                 </span>
                             </td>
                             @endif

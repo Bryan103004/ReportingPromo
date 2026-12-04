@@ -23,6 +23,11 @@ class Jsm extends Model
         return $this->hasMany(InvoiceLog::class, 'document_id')->where('document_type', 'jsm')->orderBy('action_at', 'desc');
     }
 
+    public function arStatusLogs()
+    {
+        return $this->hasMany(ArStatusLog::class, 'document_id')->where('document_type', 'jsm')->orderBy('action_at', 'desc');
+    }
+
 
     protected $table = 'jsm';
 

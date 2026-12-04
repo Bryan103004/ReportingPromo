@@ -23,6 +23,11 @@ class Pwp extends Model
         return $this->hasMany(InvoiceLog::class, 'document_id')->where('document_type', 'pwp')->orderBy('action_at', 'desc');
     }
 
+    public function arStatusLogs()
+    {
+        return $this->hasMany(ArStatusLog::class, 'document_id')->where('document_type', 'pwp')->orderBy('action_at', 'desc');
+    }
+
 
     public function getNominalFormattedAttribute()
     {
