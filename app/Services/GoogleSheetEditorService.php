@@ -24,9 +24,9 @@ class GoogleSheetEditorService
     public function __construct()
     {
         $client = new Client();
-        $client->setClientId(env('GOOGLE_CLIENT_ID'));
-        $client->setClientSecret(env('GOOGLE_CLIENT_SECRET'));
-        $client->refreshToken(env('GOOGLE_REFRESH_TOKEN'));
+        $client->setClientId(config('services.google.client_id'));
+        $client->setClientSecret(config('services.google.client_secret'));
+        $client->refreshToken(config('services.google.refresh_token'));
 
         $this->driveService = new Drive($client);
     }
@@ -39,7 +39,7 @@ class GoogleSheetEditorService
         $fileMetadata = new DriveFile([
             'name' => $title,
             'mimeType' => 'application/vnd.google-apps.spreadsheet',
-            'parents' => [env('GOOGLE_DRIVE_FOLDER_ID')],
+            'parents' => [config('services.google.folder_id')],
         ]);
 
         $createdFile = $this->driveService->files->create($fileMetadata, [
@@ -61,7 +61,7 @@ class GoogleSheetEditorService
         $fileMetadata = new DriveFile([
             'name' => $title,
             'mimeType' => 'application/vnd.google-apps.spreadsheet',
-            'parents' => [env('GOOGLE_DRIVE_FOLDER_ID')],
+            'parents' => [config('services.google.folder_id')],
         ]);
 
         $createdFile = $this->driveService->files->create($fileMetadata, [
