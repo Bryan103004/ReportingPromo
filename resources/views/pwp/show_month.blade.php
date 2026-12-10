@@ -88,7 +88,7 @@
                         @can('see_nominal')
                         <th class="px-6 py-4 text-right">Nominal</th>
                         @endcan
-                        @if (!auth()->user()->hasRole('AR OI'))
+                        @if(auth()->user()->can('ready_to_buyer'))
                             <th class="px-6 py-4 text-right">Status</th>
                             <th class="px-6 py-4 text-right">AR Siap Count</th>
                             <th class="px-6 py-4 text-right">Latest Siap By</th>
@@ -178,7 +178,7 @@
                             </td>
                             @endcan
 
-                            @if (!auth()->user()->hasRole('AR OI'))
+                            @if(auth()->user()->can('ready_to_buyer'))
                             <td class="px-6 py-4">
                                 <button type="button" onclick="showArStatusLogs('pwp', {{ $pwp->id }}, '{{ addslashes($pwp->no_raf ?? '-') }}')" class="hover:opacity-80 transition cursor-pointer" title="Klik untuk Melihat Riwayat Log Status AR">
                                     <span class="bg-gray-100 {{ $pwp->status_email === 'aktif' ? 'text-gray-700' : 'text-emerald-700' }} border border-gray-200 font-semibold px-2 py-1 rounded text-xs inline-flex items-center gap-1">

@@ -12,12 +12,19 @@
 
                 <!-- Navigation Links -->
                 <div class="hidden space-x-4 sm:-my-px sm:ms-10 sm:flex items-center gap-x-2">
-                    
+            
                     @can('view_dashboard')
                     <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
                         <i class="fa-solid fa-gauge-high mr-2 opacity-70"></i> {{ __('Dashboard') }}
                     </x-nav-link>
                     @endcan
+
+                    @can('access-spreadsheet')
+                    <x-nav-link :href="route('spreadsheets.index')" :active="request()->routeIs('spreadsheets.index')">
+                        <i class="fa-solid fa-gauge-high mr-2 opacity-70"></i> {{ __('Spreadsheet') }}
+                    </x-nav-link>
+                    @endcan
+
 
                     @canany(['view_users', 'view_roles', 'view_permissions', 'view_toko', 'view_region', 'view_jsm', 'view_rafaksi', 'create_document', 'email_tambahan'])
                     <!-- Dropdown Data Master — pakai Alpine supaya tidak terpotong -->
@@ -249,7 +256,7 @@
 
                     @can('view_reports_promo_weekend')
                     <x-nav-link :href="route('reports.index')" :active="request()->routeIs('reports.index')">
-                        {{ __('Reports Promo Weekend') }}
+                        {{ __('Reports Promo') }}
                     </x-nav-link>
                     @endcan
 
@@ -390,6 +397,12 @@
             </x-responsive-nav-link>
             @endcan
 
+            @can('access-spreadsheet')
+            <x-responsive-nav-link :href="route('spreadsheets.index')" :active="request()->routeIs('spreadsheets.index')">
+                {{ __('Spreadsheet') }}
+            </x-responsive-nav-link>
+            @endcan
+
         <!-- Mobile Group: Data Master -->
             @can('view_users')
             <div class="px-4 py-2 text-xs font-semibold text-gray-400 uppercase">Data Master</div>
@@ -468,7 +481,7 @@
         
 
             @can('view_reports_promo_weekend')
-                <x-responsive-nav-link :href="route('reports.index')" :active="request()->routeIs('reports.index')">Report Promo Weekend</x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('reports.index')" :active="request()->routeIs('reports.index')">Reports Promo</x-responsive-nav-link>
             @endcan
         </div>
 

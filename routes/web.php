@@ -14,6 +14,7 @@ use App\Http\Controllers\RafaksiController;
 use App\Http\Controllers\RegionController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RoleController;
+use App\Http\Controllers\SpreadsheetController;
 use App\Http\Controllers\SupplierRafaksiController;
 use App\Http\Controllers\TokoController;
 use App\Http\Controllers\UnifiedDocumentController;
@@ -43,6 +44,17 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+
+    Route::prefix('spreadsheet')->name('spreadsheets.')->middleware('access-spreadsheet')->group(function(){
+        Route::get('/', [SpreadsheetController::class, 'index'])->name('index');
+        Route::post('/blank', [SpreadsheetController::class, 'storeBlank'])->name('store.blank');
+        Route::post('/upload', [SpreadsheetController::class, 'storeUpload'])->name('store.upload');
+        Route::post('/link', [SpreadsheetController::class, 'storeLink'])->name('store.link');
+        Route::get('/{spreadsheet}/edit', [SpreadsheetController::class, 'edit'])->name('edit');
+        Route::get('/{spreadsheet}/download', [SpreadsheetController::class, 'download'])->name('download');
+        Route::delete('/{spreadsheet}', [SpreadsheetController::class, 'destroy'])->name('destroy');
+        Route::delete('/{id}/disconnect', [SpreadsheetController::class, 'disconnectFile'])->name('disconnect');
+    });
 
     Route::resource('permission', PermissionController::class);
 
@@ -164,6 +176,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/document/{type}/{id}/print', [UtilityController::class, 'printDocument'])->name('document.print');
     Route::get('/document/{type}/{id}/print-attachments', [UtilityController::class, 'printAttachments'])->name('document.print-attachments');
     Route::get('/document/{type}/attachments/{attachment}/view', [UtilityController::class, 'viewAttachment'])->name('document.attachments.view');
+
+    Route::get('/dokumen-rico', function () {
+        return view('dokumen.index');
+    });
+
 });
 
 require __DIR__.'/auth.php';

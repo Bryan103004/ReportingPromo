@@ -92,14 +92,14 @@
                         @can('see_nominal')
                         <th class="px-6 py-4 text-right">Nominal</th>
                         @endcan
-                        @if (!auth()->user()->hasRole('AR OI'))
+                        @if(auth()->user()->can('ready_to_buyer'))
                             <th class="px-6 py-4 text-right">Status</th>
-                            <th class="px-6 py-4 text-right">AR Siap Count</th>
-                            <th class="px-6 py-4 text-right">Latest Siap By</th>
-                            <th class="px-6 py-4 text-right">Latest Siap At</th>
-                            <th class="px-6 py-4 text-right">AR Cancel Count</th>
-                            <th class="px-6 py-4 text-right">Latest AR Cancel By</th>
-                            <th class="px-6 py-4 text-right">Latest AR Cancel At</th>
+                            <th class="px-6 py-4 text-right">Siap AR Count</th>
+                            <th class="px-6 py-4 text-right">Latest Siap AR By</th>
+                            <th class="px-6 py-4 text-right">Latest Siap AR At</th>
+                            <th class="px-6 py-4 text-right">Siap AR Cancel Count</th>
+                            <th class="px-6 py-4 text-right">Latest Siap AR Cancel By</th>
+                            <th class="px-6 py-4 text-right">Latest Siap AR Cancel At</th>
                         @endif
 
                         <th class="px-6 py-4 text-right">Status Invoice</th>
@@ -193,7 +193,7 @@
                             </td>
                             @endcan
 
-                            @if (!auth()->user()->hasRole('AR OI'))
+                            @if(auth()->user()->can('ready_to_buyer'))
                             <td class="px-6 py-4">
                                 <button type="button" onclick="showArStatusLogs('jsm', {{ $jsm->id }}, '{{ addslashes($jsm->no_raf ?? '-') }}')" class="hover:opacity-80 transition cursor-pointer" title="Klik untuk Melihat Riwayat Log Status AR">
                                     <span class="bg-gray-100 {{ $jsm->status_email === 'aktif' ? 'text-gray-700' : 'text-emerald-700' }} border border-gray-200 font-semibold px-2 py-1 rounded text-xs inline-flex items-center gap-1">
