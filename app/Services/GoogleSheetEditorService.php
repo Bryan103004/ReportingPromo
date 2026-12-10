@@ -79,7 +79,7 @@ class GoogleSheetEditorService
     /**
      * 3. Ekstrak Spreadsheet ID dari URL Google Sheets
      */
-    public function extractIdFromUrl(string $url): ?string
+    public static function extractIdFromUrl(string $url): ?string
     {
         preg_match('/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/', $url, $matches);
         return $matches[1] ?? null;

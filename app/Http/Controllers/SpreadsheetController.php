@@ -57,17 +57,21 @@ class SpreadsheetController extends Controller
         return redirect()->route('spreadsheets.edit', $doc->id);
     }
 
-    public function storeLink(Request $request, GoogleSheetEditorService $sheetService)
+    public function storeLink(Request $request)
     {
         $request->validate([
             'title' => 'required|string|max:255',
             'sheet_url' => 'required|url',
         ]);
 
-        $spreadsheetId = $sheetService->extractIdFromUrl($request->sheet_url);
+        $spreadsheetId = GoogleSheetEditorService::extractIdFromUrl($request->sheet_url);
 
         if (!$spreadsheetId) {
             return back()->withErrors(['sheet_url' => 'URL Google Sheets tidak valid.']);
+        }
+
+        if (UserSpreadsheet::where('spreadsheet_id', $spreadsheetId)->exists()) {
+            return back()->withErrors(['sheet_url' => 'Spreadsheet ini sudah terhubung di sistem.']);
         }
 
         $doc = UserSpreadsheet::create([

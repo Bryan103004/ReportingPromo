@@ -15,9 +15,9 @@
                     Kembali ke daftar
                 </a>
                 <h1 class="mt-2 truncate text-2xl font-bold text-gray-900 sm:text-3xl">{{ $spreadsheet->title }}</h1>
-                <p class="mt-1 text-sm text-gray-500">
+                <p class="mt-1 text-sm text-blue-500">
                     Google Sheets
-                    <span class="mx-1 text-gray-300">•</span>
+                    <span class="mx-1 text-blue-300">•</span>
                     Terakhir diubah {{ optional($spreadsheet->updated_at)->diffForHumans() ?? '-' }}
                 </p>
             </div>
