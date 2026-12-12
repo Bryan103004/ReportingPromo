@@ -78,6 +78,9 @@
                 <thead class="bg-gray-50 border-b border-gray-200 text-xs uppercase font-bold text-gray-500 tracking-wider">
                     <tr>
                         <th class="px-6 py-4 w-16 text-center">No</th>
+                        @canany(['can_edit', 'can_renew', 'can_delete', 'can_update', 'can_print'])
+                            <th class="px-6 py-4 text-right">Aksi</th>
+                        @endcanany
                         <th class="px-6 py-4">Billed To Code</th>
                         <th class="px-6 py-4">Billed To Name</th>
                         <th class="px-6 py-4">Supplier Code</th>
@@ -109,12 +112,6 @@
                             <th class="px-6 py-4 text-right">Latest Cancel By</th>
                             <th class="px-6 py-4 text-right">Latest Cancel At</th>
                         @endif
-
-                        @canany(['can_edit', 'can_renew', 'can_delete', 'can_update', 'can_print'])
-                            <th class="px-6 py-4 text-right">Aksi</th>
-                        @endcanany
-
-
                         {{-- <th class="px-6 py-4 text-center">Aksi</th> --}} {{-- Buka komen ini jika nanti butuh tombol Edit/Delete --}}
                     </tr>
                 </thead>
@@ -127,6 +124,105 @@
                             <td class="px-6 py-4 text-center font-medium text-gray-500">
                                 {{ $loop->iteration }}
                             </td>
+
+                            {{-- Aksi (Opsional) --}}
+                            <td class="px-6 py-4 text-center">
+                                <div class="flex flex-row justify-center items-center gap-x-2">
+                                    {{-- Tombol Edit --}}
+                                    @if ($rafaksi->invoice_status == 0)
+                                        @can('can_edit')
+                                        <a href="{{ route('rafaksi.edit', ['rafaksi' => $rafaksi->id, 'page' => request('page')]) }}" title="Edit Data">
+                                            ✎
+                                        </a>
+                                        @endcan  
+                                    @elseif ($rafaksi->invoice_status == 1 && auth()->user()->hasAnyRole(['superadmin', 'admin']))
+                                        @can('can_edit')
+                                        <a href="{{ route('rafaksi.edit', ['rafaksi' => $rafaksi->id, 'page' => request('page')]) }}" title="Edit Data">
+                                            ✎
+                                        </a>
+                                        @endcan 
+                                    @endif
+
+                                    {{--
+                                    @php
+                                        $bulanReminder = $rafaksi->bulanReminder ?? 0;
+                                        $tglMulaiReminder = \Carbon\Carbon::parse($rafaksi->periode_akhir)->subMonths($bulanReminder);
+                                        $tglAkhirReminder = \Carbon\Carbon::parse($rafaksi->periode_akhir)->addMonth();
+                                    @endphp
+
+                                    @if (
+                                        now()->greaterThanOrEqualTo($tglMulaiReminder) && 
+                                        now()->lessThanOrEqualTo($tglAkhirReminder) && 
+                                        !is_null($rafaksi->periode_akhir)
+                                    )
+                                        <!-- Tombol Renew Anda di sini -->
+                                        <a href="{{ route('rafaksi.renew.index', ['id' => $rafaksi->id]) }}" title="Renew Data">🆕</a>
+                                    @endif
+                                    --}}
+
+                                    @php
+                                        // Ubah periode_akhir menjadi instance Carbon agar bisa dibandingkan
+                                        $periodeAkhir = \Carbon\Carbon::parse($rafaksi->periode_akhir);
+                                    @endphp
+
+                                    <!-- @can('can_renew')
+                                    @if (!is_null($rafaksi->periode_akhir) && now()->greaterThan($periodeAkhir))
+                                        <a href="{{ route('rafaksi.renew.index', ['id' => $rafaksi->id]) }}" title="Renew Data">🆕</a>
+                                    @endif
+                                    @endcan -->
+                                
+                                    @can('can_print')
+                                        <a href="{{ route('document.select-stores', ['type' => 'rafaksi', 'id' => $rafaksi->id]) }}" title="Print Dokumen">
+                                            🖨️
+                                        </a>
+                                    @endcan
+                                    
+                                    @can('can_update')
+                                        @if(\App\Services\CategorySpvService::userCanToggleReadiness(auth()->user(), $rafaksi->categories))
+                                            @if($rafaksi->status_email == 'aktif' && $rafaksi->invoice_status == 0)
+                                                <a href="{{ route('rafaksi.status-tidak-aktif', $rafaksi->id) }}" title="Tandai Sudah Siap ke AR">
+                                                    ✅
+                                                </a>
+                                            @else
+                                                @if ($rafaksi->invoice_status == 0)
+                                                    <a href="{{ route('rafaksi.status-aktif', $rafaksi->id) }}" title="Tandai Belum Siap ke AR">
+                                                        ❌
+                                                    </a>        
+                                                @endif
+                                            @endif
+                                        @endif
+                                    @endcan
+
+                                    @can('can_invoice')
+                                        @if($rafaksi->invoice_status == 1)
+                                            <a href="{{ route('rafaksi.invoice-status', $rafaksi->id) }}" title="Tandai Belum Invoicing">
+                                                📑
+                                            </a>
+                                        @else
+                                            <a href="{{ route('rafaksi.invoice-status', $rafaksi->id) }}" title="Tandai Sudah Invoicing">
+                                                📑
+                                            </a>
+                                        @endif
+                                    @endcan
+
+                                    {{-- Tombol Lihat Riwayat Log Invoice --}}
+                                    <button type="button" onclick="showInvoiceLogs('rafaksi', {{ $rafaksi->id }}, '{{ addslashes($rafaksi->no_raf ?? '-') }}')" title="Lihat Riwayat Log Invoice (Done / Cancel Oleh & Tanggal/Jam)" class="hover:opacity-80 transition cursor-pointer">
+                                        📋
+                                    </button>
+
+
+                                    @can('can_delete')
+                                    {{-- Tombol Hapus --}}
+                                    <form action="{{ route('rafaksi.destroy', $rafaksi->id) }}" method="POST" class="inline">
+                                        @csrf 
+                                        @method('DELETE')
+                                        <button type="submit" class="cursor-pointer text-red-500 hover:text-red-700 transition-colors duration-200" onclick="return confirm('Yakin hapus data ini?')" title="Hapus Data">
+                                            🗑
+                                        </button>
+                                    </form>
+                                    @endcan
+                                </div>
+                            </td> 
             
                             <td class="px-6 py-4">
                                 <div class="font-semibold text-gray-800">{{ $rafaksi->bill_to_code }}</div>
@@ -271,105 +367,6 @@
                                     </span>
                                 </td>
                             @endif
-
-                            {{-- Aksi (Opsional) --}}
-                            <td class="px-6 py-4 text-center">
-                                <div class="flex flex-row justify-center items-center gap-x-2">
-                                    {{-- Tombol Edit --}}
-                                    @if ($rafaksi->invoice_status == 0)
-                                        @can('can_edit')
-                                        <a href="{{ route('rafaksi.edit', ['rafaksi' => $rafaksi->id, 'page' => request('page')]) }}" title="Edit Data">
-                                            ✎
-                                        </a>
-                                        @endcan  
-                                    @elseif ($rafaksi->invoice_status == 1 && auth()->user()->hasAnyRole(['superadmin', 'admin']))
-                                        @can('can_edit')
-                                        <a href="{{ route('rafaksi.edit', ['rafaksi' => $rafaksi->id, 'page' => request('page')]) }}" title="Edit Data">
-                                            ✎
-                                        </a>
-                                        @endcan 
-                                    @endif
-
-                                    {{--
-                                    @php
-                                        $bulanReminder = $rafaksi->bulanReminder ?? 0;
-                                        $tglMulaiReminder = \Carbon\Carbon::parse($rafaksi->periode_akhir)->subMonths($bulanReminder);
-                                        $tglAkhirReminder = \Carbon\Carbon::parse($rafaksi->periode_akhir)->addMonth();
-                                    @endphp
-
-                                    @if (
-                                        now()->greaterThanOrEqualTo($tglMulaiReminder) && 
-                                        now()->lessThanOrEqualTo($tglAkhirReminder) && 
-                                        !is_null($rafaksi->periode_akhir)
-                                    )
-                                        <!-- Tombol Renew Anda di sini -->
-                                        <a href="{{ route('rafaksi.renew.index', ['id' => $rafaksi->id]) }}" title="Renew Data">🆕</a>
-                                    @endif
-                                    --}}
-
-                                    @php
-                                        // Ubah periode_akhir menjadi instance Carbon agar bisa dibandingkan
-                                        $periodeAkhir = \Carbon\Carbon::parse($rafaksi->periode_akhir);
-                                    @endphp
-
-                                    <!-- @can('can_renew')
-                                    @if (!is_null($rafaksi->periode_akhir) && now()->greaterThan($periodeAkhir))
-                                        <a href="{{ route('rafaksi.renew.index', ['id' => $rafaksi->id]) }}" title="Renew Data">🆕</a>
-                                    @endif
-                                    @endcan -->
-                                
-                                    @can('can_print')
-                                        <a href="{{ route('document.select-stores', ['type' => 'rafaksi', 'id' => $rafaksi->id]) }}" title="Print Dokumen">
-                                            🖨️
-                                        </a>
-                                    @endcan
-                                    
-                                    @can('can_update')
-                                        @if(\App\Services\CategorySpvService::userCanToggleReadiness(auth()->user(), $rafaksi->categories))
-                                            @if($rafaksi->status_email == 'aktif' && $rafaksi->invoice_status == 0)
-                                                <a href="{{ route('rafaksi.status-tidak-aktif', $rafaksi->id) }}" title="Tandai Sudah Siap ke AR">
-                                                    ✅
-                                                </a>
-                                            @else
-                                                @if ($rafaksi->invoice_status == 0)
-                                                    <a href="{{ route('rafaksi.status-aktif', $rafaksi->id) }}" title="Tandai Belum Siap ke AR">
-                                                        ❌
-                                                    </a>        
-                                                @endif
-                                            @endif
-                                        @endif
-                                    @endcan
-
-                                    @can('can_invoice')
-                                        @if($rafaksi->invoice_status == 1)
-                                            <a href="{{ route('rafaksi.invoice-status', $rafaksi->id) }}" title="Tandai Belum Invoicing">
-                                                📑
-                                            </a>
-                                        @else
-                                            <a href="{{ route('rafaksi.invoice-status', $rafaksi->id) }}" title="Tandai Sudah Invoicing">
-                                                📑
-                                            </a>
-                                        @endif
-                                    @endcan
-
-                                    {{-- Tombol Lihat Riwayat Log Invoice --}}
-                                    <button type="button" onclick="showInvoiceLogs('rafaksi', {{ $rafaksi->id }}, '{{ addslashes($rafaksi->no_raf ?? '-') }}')" title="Lihat Riwayat Log Invoice (Done / Cancel Oleh & Tanggal/Jam)" class="hover:opacity-80 transition cursor-pointer">
-                                        📋
-                                    </button>
-
-
-                                    @can('can_delete')
-                                    {{-- Tombol Hapus --}}
-                                    <form action="{{ route('rafaksi.destroy', $rafaksi->id) }}" method="POST" class="inline">
-                                        @csrf 
-                                        @method('DELETE')
-                                        <button type="submit" class="cursor-pointer text-red-500 hover:text-red-700 transition-colors duration-200" onclick="return confirm('Yakin hapus data ini?')" title="Hapus Data">
-                                            🗑
-                                        </button>
-                                    </form>
-                                    @endcan
-                                </div>
-                            </td> 
                         </tr>
                     @empty
                         <tr>
