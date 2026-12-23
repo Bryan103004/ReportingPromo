@@ -17,9 +17,11 @@ class CreateUserSpreadsheetsTable extends Migration
             $table->id();
             $table->foreignId('user_id')->constrained()->onDelete('cascade');
             $table->string('title');
-            $table->string('spreadsheet_id')->unique();
+            $table->string('spreadsheet_id');
             $table->enum('source_type', ['blank', 'upload', 'link'])->default('blank');
             $table->timestamps();
+
+            $table->unique(['user_id', 'spreadsheet_id'], 'user_spreadsheets_user_id_spreadsheet_id_unique');
         });
     }
 
