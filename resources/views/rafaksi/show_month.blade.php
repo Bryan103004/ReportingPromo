@@ -81,15 +81,17 @@
                         @canany(['can_edit', 'can_renew', 'can_delete', 'can_update', 'can_print'])
                             <th class="px-6 py-4 text-right">Aksi</th>
                         @endcanany
-                        <th class="px-6 py-4">Billed To Code</th>
-                        <th class="px-6 py-4">Billed To Name</th>
+                        <th class="px-6 py-4 text-right">Status Invoice</th>
+                        <th class="px-6 py-4">Claim By</th>
                         <th class="px-6 py-4">Supplier Code</th>
                         <th class="px-6 py-4">Supplier Name</th>
+                        <th class="px-6 py-4">Billed To Code</th>
+                        <th class="px-6 py-4">Billed To Name</th>
                         <th class="px-6 py-4">Category</th>
                         <th class="px-6 py-4">Periode Promo</th>
                         <th class="px-6 py-4">No. RAF</th>
                         <!-- <th class="px-6 py-4">Region</th> -->
-                        <th class="px-6 py-4">Claim By</th>
+
                         <th class="px-6 py-4 text-right">Remarks</th>
                         @can('see_nominal')
                         <th class="px-6 py-4 text-right">Nominal</th>
@@ -103,7 +105,7 @@
                             <th class="px-6 py-4 text-right">Latest AR Cancel By</th>
                             <th class="px-6 py-4 text-right">Latest AR Cancel At</th>
                         @endif
-                        <th class="px-6 py-4 text-right">Status Invoice</th>
+
                         @if(auth()->user()->can('can_invoice') || auth()->user()->hasAnyRole(['superadmin', 'admin']))
                             <th class="px-6 py-4 text-right">Invoice Done Count</th>
                             <th class="px-6 py-4 text-right">Latest Done By</th>
@@ -223,13 +225,20 @@
                                     @endcan
                                 </div>
                             </td> 
-            
-                            <td class="px-6 py-4">
-                                <div class="font-semibold text-gray-800">{{ $rafaksi->bill_to_code }}</div>
-                            </td>
 
                             <td class="px-6 py-4">
-                                <div class="font-semibold text-gray-800">{{ $rafaksi->bill_to_name }}</div>
+                                <button type="button" onclick="showInvoiceLogs('rafaksi', {{ $rafaksi->id }}, '{{ addslashes($rafaksi->no_raf ?? '-') }}')" class="hover:opacity-80 transition cursor-pointer" title="Lihat Riwayat Log Invoice">
+                                    <span class="bg-gray-100 {{ $rafaksi->invoice_status === true ? 'text-green-700' : 'text-gray-700' }} border border-gray-200 font-bold px-2 py-1 rounded text-xs inline-flex items-center gap-1">
+                                        {{ $rafaksi->invoice_status === true ? 'Done' : 'Not Done' }} 📋
+                                    </span>
+                                </button>
+                            </td>
+
+                            {{-- Store --}}
+                            <td class="px-6 py-4">
+                                <span class="bg-gray-100 text-gray-700 border border-gray-200 font-semibold px-2 py-1 rounded text-xs">
+                                    {{ $rafaksi->daftar_toko_formatted }}
+                                </span>
                             </td>
                             
                             <td class="px-6 py-4">
@@ -239,6 +248,14 @@
                             {{-- Supplier (Kode & Nama) --}}
                             <td class="px-6 py-4">
                                 <div class="font-semibold text-gray-800">{{ $rafaksi->supplier_name }}</div>
+                            </td>
+
+                            <td class="px-6 py-4">
+                                <div class="font-semibold text-gray-800">{{ $rafaksi->bill_to_code }}</div>
+                            </td>
+
+                            <td class="px-6 py-4">
+                                <div class="font-semibold text-gray-800">{{ $rafaksi->bill_to_name }}</div>
                             </td>
                 
                             <td class="px-6 py-4">
@@ -265,13 +282,6 @@
                                     {{ $rafaksi->store }}
                                 </span>
                             </td> -->
-
-                            {{-- Store --}}
-                            <td class="px-6 py-4">
-                                <span class="bg-gray-100 text-gray-700 border border-gray-200 font-semibold px-2 py-1 rounded text-xs">
-                                    {{ $rafaksi->daftar_toko_formatted }}
-                                </span>
-                            </td>
                             
                             {{-- Remarks --}}
                             <td class="px-6 py-4">
@@ -326,14 +336,6 @@
                                 </span>
                             </td>
                             @endif
-
-                            <td class="px-6 py-4">
-                                <button type="button" onclick="showInvoiceLogs('rafaksi', {{ $rafaksi->id }}, '{{ addslashes($rafaksi->no_raf ?? '-') }}')" class="hover:opacity-80 transition cursor-pointer" title="Lihat Riwayat Log Invoice">
-                                    <span class="bg-gray-100 {{ $rafaksi->invoice_status === true ? 'text-green-700' : 'text-gray-700' }} border border-gray-200 font-bold px-2 py-1 rounded text-xs inline-flex items-center gap-1">
-                                        {{ $rafaksi->invoice_status === true ? 'Done' : 'Not Done' }} 📋
-                                    </span>
-                                </button>
-                            </td>
 
                             @if(auth()->user()->can('can_invoice') || auth()->user()->hasAnyRole(['superadmin', 'admin']))
                                 <td class="px-6 py-4">

@@ -50,6 +50,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/blank', [SpreadsheetController::class, 'storeBlank'])->name('store.blank');
         Route::post('/upload', [SpreadsheetController::class, 'storeUpload'])->name('store.upload');
         Route::post('/link', [SpreadsheetController::class, 'storeLink'])->name('store.link');
+        Route::put('/{spreadsheet}/share', [SpreadsheetController::class, 'updateShares'])->name('share');
         Route::get('/{spreadsheet}/edit', [SpreadsheetController::class, 'edit'])->name('edit');
         Route::get('/{spreadsheet}/download', [SpreadsheetController::class, 'download'])->name('download');
         Route::delete('/{spreadsheet}', [SpreadsheetController::class, 'destroy'])->name('destroy');

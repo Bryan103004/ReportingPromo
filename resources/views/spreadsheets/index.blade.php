@@ -7,6 +7,7 @@
                 <p class="text-sm font-semibold uppercase tracking-wide text-blue-600">Workspace</p>
                 <h1 class="mt-1 text-3xl font-bold text-gray-900">Spreadsheet</h1>
                 <p class="mt-2 text-sm text-gray-600">Kelola spreadsheet dan file Excel Anda di satu tempat.</p>
+                <p class="mt-1 text-sm text-gray-600">Atur user yang dapat mengakses setiap dokumen melalui daftar dokumen.</p>
             </div>
             <div class="rounded-lg border border-gray-200 bg-white px-4 py-3 shadow-sm">
                 <p class="text-xs font-medium uppercase tracking-wide text-gray-500">Total dokumen</p>
@@ -88,7 +89,7 @@
         <section class="mt-8 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
             <div class="border-b border-gray-200 px-5 py-4 sm:px-6">
                 <h2 class="text-lg font-semibold text-gray-900">Dokumen saya</h2>
-                <p class="mt-1 text-sm text-gray-500">Spreadsheet yang Anda buat, upload, atau tautkan.</p>
+                <p class="mt-1 text-sm text-gray-500">Spreadsheet yang Anda buat, upload, tautkan, atau dibagikan kepada Anda.</p>
             </div>
 
             <div class="overflow-x-auto">
@@ -130,13 +131,18 @@
                                             class="rounded-md bg-emerald-50 px-3 py-1.5 font-medium text-emerald-700 hover:bg-emerald-100">
                                             Download
                                         </a>
+                                        @include('spreadsheets._share-users', [
+                                            'item' => $item,
+                                            'users' => $users,
+                                            'sharedUserIds' => $sharedUserIdsBySpreadsheet[$item->spreadsheet_id] ?? [],
+                                        ])
                                         <form action="{{ route('spreadsheets.destroy', $item->id) }}" method="POST"
-                                            onsubmit="return confirm('Hapus dokumen ini?')">
+                                            onsubmit="return confirm('Hapus dokumen dari daftar Anda? File di Drive hanya dihapus jika tidak dibagikan ke user lain.')">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit"
                                                 class="rounded-md bg-red-50 px-3 py-1.5 font-medium text-red-700 hover:bg-red-100">
-                                                Hapus di Drive
+                                                Hapus akses / dokumen
                                             </button>
                                         </form>
 
