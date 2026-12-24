@@ -85,6 +85,11 @@
                         <th class="px-6 py-4">Claim By</th>
                         <th class="px-6 py-4">Supplier Code</th>
                         <th class="px-6 py-4">Supplier Name</th>
+                        
+                        @can('see_nominal')
+                        <th class="px-6 py-4 text-right">Nominal</th>
+                        @endcan
+                        
                         <th class="px-6 py-4">Billed To Code</th>
                         <th class="px-6 py-4">Billed To Name</th>
                         <th class="px-6 py-4">Category</th>
@@ -93,9 +98,7 @@
                         <!-- <th class="px-6 py-4">Region</th> -->
 
                         <th class="px-6 py-4 text-right">Remarks</th>
-                        @can('see_nominal')
-                        <th class="px-6 py-4 text-right">Nominal</th>
-                        @endcan
+
                         @if(auth()->user()->can('ready_to_buyer'))
                             <th class="px-6 py-4 text-right">Status Kirim AR</th>
                             <th class="px-6 py-4 text-right">AR Siap Count</th>
@@ -250,6 +253,13 @@
                                 <div class="font-semibold text-gray-800">{{ $rafaksi->supplier_name }}</div>
                             </td>
 
+                            @can('see_nominal')
+                            {{-- Nominal --}}
+                            <td class="px-6 py-4 text-right font-bold text-green-600">
+                                Rp {{ $rafaksi->nominal_formatted }}
+                            </td>
+                            @endcan
+
                             <td class="px-6 py-4">
                                 <div class="font-semibold text-gray-800">{{ $rafaksi->bill_to_code }}</div>
                             </td>
@@ -289,13 +299,6 @@
                                     {{ $rafaksi->remarks }}
                                 </span>
                             </td>
-
-                            @can('see_nominal')
-                            {{-- Nominal --}}
-                            <td class="px-6 py-4 text-right font-bold text-green-600">
-                                Rp {{ $rafaksi->nominal_formatted }}
-                            </td>
-                            @endcan
 
                             @if(auth()->user()->can('ready_to_buyer'))
                             <td class="px-6 py-4">
